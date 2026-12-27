@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1526">
+<title>CSCA Prep</title>
+<link rel="icon" href="logo.svg">
+<link rel="stylesheet" href="vendor/katex.min.css">
+<link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="CSCA Prep">
+</head>
+<body>
+<div id="grip"></div>
+<div id="rail" class="pane"></div>
+<nav id="nav" aria-label="Main"><p class="logo"><img src="logo.svg" alt=""><span>CSCA Prep</span></p><i class="lens" id="lensSeg"></i><i class="lens" id="lensNav"></i><div id="navc"></div></nav>
+<p id="warn" role="alert">Your progress is not being saved. Free some space on this device, or open the app outside a private window.</p>
+<main id="page" tabindex="-1"></main>
+<dialog id="dlg" aria-labelledby="dlgt"></dialog>
+<script src="vendor/katex.min.js"></script>
+<script src="engine.js"></script>
+<script src="math-lessons.js"></script>
+<script src="math-skills.js"></script>
+<script src="physics-lessons.js"></script>
+<script src="physics-skills.js"></script>
+<script src="sittings.js"></script>
+<script src="ui.js"></script>
+<script>if (navigator.serviceWorker) navigator.serviceWorker.register('sw.js').catch(() => {});</script>
+</body>
+</html>
