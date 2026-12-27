@@ -14,7 +14,7 @@ html { scroll-padding-top: 52px; }
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } :root:has(body[data-theme=light]) { color-scheme: light; } button, a, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; padding-left: 232px; background: var(--bg1); color: var(--lead); font: 400 16px/1.55 Host, 'Segoe UI', system-ui, sans-serif; min-height: 100vh; }
 /* the background is its own still layer: a fixed background would be painted again on every scroll */
-body::before { content: ''; position: fixed; z-index: -1; inset: 0; background: linear-gradient(150deg, var(--bg1) 25%, var(--bg2)); background: linear-gradient(150deg in oklab, var(--bg1) 25%, var(--bg2)); will-change: transform; }
+body::before { content: ''; position: fixed; z-index: -1; inset: 0 0 auto; height: 100vh; height: 100lvh; background: linear-gradient(150deg, var(--bg1) 25%, var(--bg2)); background: linear-gradient(150deg in oklab, var(--bg1) 25%, var(--bg2)); will-change: transform; }
 b, strong { font-weight: 500; }
 h1, h2, h3 { line-height: 1.2; margin: 0; font-weight: 450; text-wrap: balance; }
 h1 { font-size: 34px; letter-spacing: -.018em; } h2 { font-size: 21px; letter-spacing: -.008em; } h3 { font-size: 16px; }
@@ -143,6 +143,6 @@ dialog { border: 0; border-radius: 22px; color: var(--lead); padding: 26px 30px;
 /* iPhone: a smaller font makes Safari zoom in when the box is tapped */
 @media (pointer: coarse) { #ptext, input[type=search] { font-size: 16px; } }
 /* iPhone home screen app: the clock is always white, so it keeps a dark strip behind it */
-@media (display-mode: standalone) { body::before { content: ''; position: fixed; z-index: 8; inset: 0 0 auto; height: env(safe-area-inset-top); background: #03050B; } body:not(.app) { padding-top: calc(10px + env(safe-area-inset-top)); } }
+@media (display-mode: standalone) { html::before { content: ''; position: fixed; z-index: 8; inset: 0 0 auto; height: env(safe-area-inset-top); background: #03050B; } body:not(.app) { padding-top: calc(10px + env(safe-area-inset-top)); } }
 .read p, .read li, .notesby li, .stem, .opt .ot, .sol, .notes dd { font-family: Serif4, Georgia, serif; } .read p, .read li, .sol { font-size: 17.5px; } .notesby li { font-size: 16.5px; } .sol h3, .exam2 .btn { font-family: Host, sans-serif; }
 .count b { font-weight: 450; } .rev summary .sub { font-size: 13.5px; }
