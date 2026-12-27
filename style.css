@@ -15,7 +15,7 @@ body[data-theme=dark] .hue { --cs: color-mix(in srgb, var(--c) 30%, var(--page))
 
 * { box-sizing: border-box; }
 html { background: #1C1C1E; scrollbar-color: #5C5C62 transparent; scroll-padding-top: 52px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } :root:has(body[data-theme=dark]) { color-scheme: dark; background: #0C0C0D; }
-button, a, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+nav, button, .btn, .step, .pick label { -webkit-user-select: none; user-select: none; } button, a, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 body { margin: 0; padding-left: 252px; background: var(--shell); color: var(--lead); font: 400 16px/1.5 var(--ui); min-height: 100vh; }
 main { display: block; max-width: 1140px; min-height: calc(100vh - 24px); margin: 12px auto; width: calc(100% - 24px); background: var(--page); border-radius: 18px; } main:focus { outline: 0; }
 body.app main { margin-top: 40px; min-height: calc(100vh - 52px); }
