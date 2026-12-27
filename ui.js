@@ -46,7 +46,7 @@ const drawn = new Map(); // a formula is slow to draw on a phone, so each is dra
 const tex = (s, big) => { const k = (big ? '\\displaystyle ' : '') + s; let h = drawn.get(k); if (!h) { if (drawn.size > 4000) drawn.clear(); drawn.set(k, h = katex.renderToString(k, {throwOnError: false, displayMode: false})); } return h; };
 // A full stop or comma after a formula goes inside its last part, so it never starts a line on its own.
 const MARK = /^[.,;:!?)]+/, END = '</span></span></span>';
-const tx = s => String(s).split('$').map((p, i, a) => {
+const tx = s => String(s).replace(/^“/, '<span class="hq">“</span>').split('$').map((p, i, a) => {
   if (!(i % 2)) return i ? p.replace(MARK, '') : p;
   const h = tex(p), m = (a[i + 1] || '').match(MARK); if (!m) return h;
   return h.endsWith(END) ? h.slice(0, -END.length) + `<span class="mk">${m[0]}</span>` + END : h + m[0];
@@ -79,28 +79,28 @@ const MAP = {
 const SYM = {math: ['x', 'f', '\\theta', 'a_n', '\\triangle', '\\sigma'], physics: ['v', 'F', '\\lambda', 'I', 'B', 'T']}; // the letter each area is known by
 const areaOf = id => AREAS[T_(id).subject].findIndex(a => a[1].split(' ').includes(id)) + 1;
 const SIDE = {a: [0, -33, 'middle'], b: [0, 44, 'middle'], r: [33, 5, 'start'], l: [-22, 40, 'end'], p: [0, 38, 'middle']};
-function phoneMap() {
-  const ids = AREAS[S.subject].flatMap(a => a[1].split(' ')), X = [64, 172, 280], at = {}; let d = 'M64 30';
+// How many stations fit in one row at a readable size. 0: there is room for the real map.
+const mapCols = () => { const w = innerWidth - (small.matches ? 32 : 356); return w >= 824 ? 0 : Math.min(6, Math.max(3, Math.floor(w / 112))); };
+function snakeMap(n) { // one line that runs left to right and back
+  const ids = AREAS[S.subject].flatMap(a => a[1].split(' ')), at = {}, end = 64 + 108 * (n - 1) + 18; let d = 'M64 30';
   ids.forEach((id, i) => {
-    const row = i / 3 | 0, back = row % 2, y = 30 + row * 84, x = X[back ? 2 - i % 3 : i % 3]; at[id] = [x, y, 'p', MAP[S.subject].at[id][3]];
-    d += `H${x}`; if (i % 3 === 2 && ids[i + 1]) d += `H${back ? 46 : 298}A42 42 0 0 ${back ? 0 : 1} ${back ? 46 : 298} ${y + 84}`;
+    const row = i / n | 0, back = row % 2, y = 30 + row * 84, x = 64 + 108 * (back ? n - 1 - i % n : i % n); at[id] = [x, y, 'p', MAP[S.subject].at[id][3]];
+    d += `H${x}`; if (i % n === n - 1 && ids[i + 1]) d += `H${back ? 46 : end}A42 42 0 0 ${back ? 0 : 1} ${back ? 46 : end} ${y + 84}`;
   });
-  return {track: [d], at, box: `0 0 344 ${Math.ceil(ids.length / 3) * 84 - 2}`};
+  return {track: [d], at, box: `0 0 ${end + 46} ${Math.ceil(ids.length / n) * 84 - 2}`};
 }
 function metro(next) {
-  const phone = small.matches, m = phone ? phoneMap() : MAP[S.subject];
-  return `<div class="mapbox"><div class="mapin"><svg class="map" viewBox="${m.box || '30 56 1010 482'}" role="group" aria-label="${subj(S.subject)} topics as a metro map">${m.track.map(d => `<path d="${d}" pathLength="1"/>`).join('')}${m.track.map((d, i) => train(d, 15 + i * 3, i * 1.3)).join('')}${mine().map(t => {
-    const [x, y, side, label] = m.at[t.id], [dx, dy, anchor] = SIDE[side], k = topicKnown(t), n = t.skills.length;
-    return `<a href="#/topic/${t.id}" style="--at: ${Math.round(phone ? y : x * .75)}" class="stop hue a${areaOf(t.id)}${t === next ? ' here' : ''}" aria-label="${esc(t.name)}, ${k} of ${n} question types mastered${t === next ? ', next lesson' : ''}"><title>${esc(t.name)}: ${k} of ${n} mastered</title><circle class="hit" cx="${x}" cy="${y}" r="${phone ? 30 : 24}"/>${t === next ? `<circle class="halo" cx="${x}" cy="${y}" r="25"/>` : ''}<g class="dot"><circle class="st" cx="${x}" cy="${y}" r="18"/><circle class="mid" cx="${x}" cy="${y}" r="4.500"/>${k ? `<circle class="pie" cx="${x}" cy="${y}" r="10.500" pathLength="100" stroke-dasharray="${k / n * 100} 100" transform="rotate(-90 ${x} ${y})"/>` : ''}</g><text x="${x + dx}" y="${y + dy}" text-anchor="${anchor}">${label}</text></a>`;
-  }).join('')}</svg></div></div>`;
+  const n = mapCols(), m = n ? snakeMap(n) : MAP[S.subject];
+  return `<svg class="map${n ? ' snake' : ''}" viewBox="${m.box || '30 56 1010 482'}" role="group" aria-label="${subj(S.subject)} topics as a metro map">${m.track.map(d => `<path d="${d}"/>`).join('')}${mine().map(t => {
+    const [x, y, side, label] = m.at[t.id], [dx, dy, anchor] = SIDE[side], k = topicKnown(t), all = t.skills.length;
+    return `<a href="#/topic/${t.id}" class="stop hue a${areaOf(t.id)}${t === next ? ' here' : ''}" aria-label="${esc(t.name)}, ${k} of ${all} question types mastered${t === next ? ', next lesson' : ''}"><title>${esc(t.name)}: ${k} of ${all} mastered</title><circle class="hit" cx="${x}" cy="${y}" r="${n ? 30 : 24}"/>${t === next ? `<circle class="halo" cx="${x}" cy="${y}" r="25"/>` : ''}<g class="dot"><circle class="st" cx="${x}" cy="${y}" r="18"/><circle class="mid" cx="${x}" cy="${y}" r="4.500"/>${k ? `<circle class="pie" cx="${x}" cy="${y}" r="10.500" pathLength="100" stroke-dasharray="${k / all * 100} 100" transform="rotate(-90 ${x} ${y})"/>` : ''}</g><text x="${x + dx}" y="${y + dy}" text-anchor="${anchor}">${label}</text></a>`;
+  }).join('')}</svg>`;
 }
-// A train runs to the end of its line, waits, and comes back. None on a phone (they redraw the map all the time) or when animations are off.
-const train = (d, dur, at) => calm.matches || small.matches ? '' : `<rect class="train" x="-12" y="-3.5" width="24" height="7" rx="3.5"><animateMotion path="${d}" dur="${dur}s" begin="-${at}s" repeatCount="indefinite" rotate="auto" calcMode="spline" keyPoints="0;1;1;0;0" keyTimes="0;.46;.5;.96;1" keySplines=".45 0 .55 1;0 0 1 1;.45 0 .55 1;0 0 1 1"/></rect>`;
 // Slides the menu's selection to a new place, starting from where it is now, also mid-way.
 function flow(el, x, y) {
   const old = el.dataset.pos, to = `translate(${x}px, ${y}px)`; if (old === to) return;
   const from = getComputedStyle(el).transform; el.getAnimations().forEach(a => a.cancel()); el.dataset.pos = to; el.style.transform = to;
-  if (old && !calm.matches) el.animate([{transform: from}, {transform: to}], {duration: small.matches ? 260 : 380, easing: 'cubic-bezier(.3, 1.15, .4, 1)'});
+  if (old && !calm.matches) el.animate([{transform: from}, {transform: to}], {duration: 240, easing: 'cubic-bezier(.2, .8, .2, 1)'});
 }
 function lenses() { // place the two menu selections and size them to the current layout
   const phone = small.matches, box = $('#nav').getBoundingClientRect(), top = $('#nav').scrollTop;
@@ -112,6 +112,7 @@ function lenses() { // place the two menu selections and size them to the curren
 }
 function paint() { // theme and subject colours, for the page and for the window buttons
   document.body.dataset.subject = S.subject; document.body.dataset.theme = S.theme || 'light';
+  $('.theme').innerHTML = themeName();
   $('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--shell').trim();
 }
 const strip = (ids, cur) => `<ol class="strip">${ids.map(T_).map(t => `<li><a href="#/topic/${t.id}" ${t.id === cur ? 'aria-current="true"' : ''}>${MAP[t.subject].at[t.id][3]}</a></li>`).join('')}</ol>`;
@@ -222,13 +223,13 @@ const startOf = (r, cls, body) => r.go ? `<a class="${cls}" href="${r.go}" aria-
 const hero = (k, when, title, text, action) => `<section class="hero hue k-${k}"><div><p class="when">${when}</p><h2>${title}</h2><p>${text}</p><p class="acts">${action}</p></div><span class="tile" aria-hidden="true">${glyph(k)}</span></section>`;
 function today() { // the next task as one big card, then all steps of the day
   const rows = plan(S.subject), at = rows.findIndex(r => !r.done), r = rows[at], other = S.subject === 'math' ? 'physics' : 'math', o = plan(other);
-  return `${r ? hero(r.k, `Step ${at + 1} of ${rows.length} today`, r.t, r.s + (r.n ? ` ${r.n} of 10 done.` : ''), startOf(r, 'btn', r.go ? 'Open' : r.n ? 'Continue' : 'Start')) : hero('home', 'Today’s plan is finished', `${subj(S.subject)} is done for today`, `Come back tomorrow, or do some ${subj(other).toLowerCase()} now.`, `<button type="button" class="btn" data-act="subject" data-s="${other}">Go to ${subj(other).toLowerCase()}</button>`)}
+  return `${r ? hero(r.k, `Step ${at + 1} of ${rows.length} today`, r.t, r.s + (r.n ? ` ${r.n} of 10 done.` : ''), startOf(r, 'btn main', r.go ? 'Open' : r.n ? 'Continue' : 'Start')) : hero('home', 'Today’s plan is finished', `${subj(S.subject)} is done for today`, `Come back tomorrow, or do some ${subj(other).toLowerCase()} now.`, `<button type="button" class="btn main" data-act="subject" data-s="${other}">Go to ${subj(other).toLowerCase()}</button>`)}
   <ol class="plan" aria-label="Plan for today">${rows.map((r, i) => `<li class="hue k-${r.k}${r.done ? ' done' : i === at ? ' now' : ''}" style="--n: ${i}">${startOf(r, 'step', `<span class="node">${r.done ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TICK}"/></svg>` : glyph(r.k)}</span><b>${r.k === 'topics' ? MAP[S.subject].at[r.go.split('/')[2]][3] : r.t}</b><small>${r.done ? 'Done' : r.n ? `${r.n} of 10` : r.w}</small>`)}</li>`).join('')}</ol><p class="note">${subj(other)} today: ${o.filter(r => r.done).length} of ${o.length} done.</p>`;
 }
 function pHome() {
   const p = SITTINGS.find(s => s.subject === S.subject), t = nextTopic(), n = p.map.filter(known).length, date = new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
   return wrap('home', `<h1>Today <span>${date}</span></h1>
-  ${S.run ? hero('tests', 'Test in progress', `${subj(S.run.subject)}: ${S.run.name}`, `${S.run.ans.filter(a => a !== null).length} of ${S.run.qs.length} answered, ${clock(S.run.left)} left.`, btn('resume', 'Continue the test')) : today()}
+  ${S.run ? hero('tests', 'Test in progress', `${subj(S.run.subject)}: ${S.run.name}`, `${S.run.ans.filter(a => a !== null).length} of ${S.run.qs.length} answered, ${clock(S.run.left)} left.`, btn('resume', 'Continue the test', 'main')) : today()}
   <aside class="group facts">${examFacts()}</aside>
   <section class="sec"><div class="shead"><h2>All ${subj(S.subject).toLowerCase()} topics</h2><p>${t ? `Next: ${t.name}, ${freqOf(t.id)[0] ? `asked in ${freqOf(t.id)[0] === freqOf(t.id)[1] ? 'all' : freqOf(t.id)[0] + ' of'} ${freqOf(t.id)[1]} papers on record` : 'on the syllabus'}.` : 'Every question type is mastered. Keep your speed with full papers.'}</p></div>${metro(S.run ? null : t)}</section>
   <section class="sec"><div class="shead"><h2>${p.name} paper, question by question</h2><p>${n} of 48 mastered. Two different ones right in a row fill a circle.</p></div><div class="group"><div class="bubs">${p.map.map(bubble).join('')}</div><p class="say" id="say" aria-hidden="true">Choose a number to practise that question type.</p></div></section>
@@ -244,10 +245,10 @@ const pieces = s => { let d = 0, out = ['']; for (const m of s.matchAll(/\\quad|
 const fTex = s => pieces(s).map(p => `<span class="fp">${tex(p, true)}</span>`).join(' '); // a formula stays on one line, two formulas may go under each other
 const fRows = (t, cover) => t.f.map((f, i) => `<div class="frow"><dt>${f[0]}</dt><dd>${cover ? `<button type="button" class="cover" data-act="reveal" aria-label="Show the formula for ${esc(f[0])}">Show</button><span hidden>${fTex(f[1])}</span>` : fTex(f[1])}${f[2] ? `<small>${tx(f[2])}</small>` : ''}</dd></div>`).join('');
 const yt = v => 'https://www.youtube.com/watch?v=' + v[0];
-const videoBox = vs => `<div class="vids"><div class="screen" id="screen">${poster(vs[0])}</div><ul class="vidlist">${vs.map((v, i) => `<li>${PLAYS ? `<button type="button" data-act="video" data-v="${v[0]}" aria-pressed="${i === 0}"><b>${v[1]}</b><span>${v[2]}, ${v[3]} min</span></button><a href="${yt(v)}">Open on YouTube</a>` : `<a href="${yt(v)}" target="_blank" rel="noopener"><b>${v[1]}</b></a><span>${v[2]}, ${v[3]} min</span>`}</li>`).join('')}</ul></div>`;
+const videoBox = vs => `<div class="vids"><div><h3 class="vtitle" id="vtitle">${vs[0][1]}</h3><div class="screen" id="screen">${poster(vs[0])}</div></div><ul class="vidlist">${vs.map((v, i) => `<li>${PLAYS ? `<button type="button" data-act="video" data-v="${v[0]}" aria-pressed="${i === 0}"><b>${v[1]}</b><span>${v[2]}, ${v[3]} min</span></button><a href="${yt(v)}">Open on YouTube</a>` : `<a href="${yt(v)}" target="_blank" rel="noopener"><b>${v[1]}</b></a><span>${v[2]}, ${v[3]} min</span>`}</li>`).join('')}</ul></div>`;
 const poster = v => { // in the apps videos play on the page; in a browser they open in YouTube
-  const inner = `<img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt=""><span>${PLAYS ? 'Play' : 'Play on YouTube'}: ${v[1]}</span>`;
-  return PLAYS ? `<button type="button" class="poster" data-act="video" data-v="${v[0]}">${inner}</button>` : `<a class="poster" href="${yt(v)}" target="_blank" rel="noopener">${inner}</a>`;
+  const inner = `<img src="https://i.ytimg.com/vi/${v[0]}/hqdefault.jpg" alt=""><span>${PLAYS ? 'Play' : 'Play on YouTube'}, ${v[3]} min</span>`, name = `aria-label="Play: ${esc(v[1])}"`;
+  return PLAYS ? `<button type="button" class="poster" data-act="video" data-v="${v[0]}" ${name}>${inner}</button>` : `<a class="poster" ${name} href="${yt(v)}" target="_blank" rel="noopener">${inner}</a>`;
 };
 // One harder question per lesson, always the same one: [question type, seed].
 const EXAM = {sets: ['s.count', 1], ineq: ['i.quad2', 2], func: ['f.dom3', 1], prop: ['p.oddval', 1], expo: ['e.cmp', 3], log: ['l.ineq', 1], trig: ['t.simp', 1], trigid: ['d.add', 1], triggraph: ['w.max', 1], arith: ['a.two', 1], geom: ['q.recip', 1], deriv: ['v.ext', 2], line: ['g.through', 1], circle: ['c.tan', 2], ellipse: ['el.par', 1], hyper: ['h.cond', 2], parab: ['b.pf', 4], vec: ['ve.min', 2], cplx: ['z.min', 1], solid: ['so.cone', 1], prob: ['pr.label', 1], stat: ['st.lin', 1], units: ['u.deriv', 1], kin: ['k.stop', 1], fall: ['fa.drag', 1], force: ['fo.slope', 1], newton: ['n.train', 2], circ: ['ci.vert', 4], grav: ['gr.g', 5], work: ['wk.twice', 1], mom: ['mo.bounce', 1], shm: ['sh.graph', 2], wave: ['wa.shift', 1], estat: ['es.hang', 1], epot: ['ep.def', 1], circuit: ['cu.net', 1], mag: ['mg.orbit', 1], induc: ['in.rod', 1], gas: ['gs.pt', 1], thermo: ['td.p', 1], optics: ['op.between', 1], interf: ['if.path', 1], photo: ['ph.graph', 1], atom: ['at.half', 4]};
@@ -345,7 +346,7 @@ function pResult(i) {
 function pPast() {
   const f = FREQ[S.subject];
   return wrap('', `<header class="head"><h1>Past ${subj(S.subject).toLowerCase()} exams</h1><p class="lead">What came up in each sitting, and how often. The questions in this app are new ones on the same types. The organiser does not allow real questions to be shared, so copies you find online are from memory. Links to the reviews and videos are below.</p></header>
-  <section class="sec"><h2>What keeps coming back</h2><div class="scroll"><table class="freq"><thead><tr><th>Topic</th>${f.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${f.rows.map(x => `<tr><td><a href="#/topic/${x[2]}">${x[0]}</a></td>${[...x[1]].map((c, i) => `<td><i class="bx sm${c === '1' ? ' on' : ''}"></i><span class="sr">${c === '1' ? 'yes' : 'no'}</span></td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="note">Filled means the topic was reported in that paper. Source: the CrosslineEdu reviews linked below.${S.subject === 'physics' ? ' The June 2026 physics paper has no public review.' : ''}</p></section>
+  <section class="sec"><h2>What keeps coming back</h2><table class="freq"><thead><tr><th>Topic</th>${f.cols.map(c => `<th>${c}</th>`).join('')}</tr></thead><tbody>${f.rows.map(x => `<tr><td><a href="#/topic/${x[2]}">${x[0]}</a></td>${[...x[1]].map((c, i) => `<td><i class="bx sm${c === '1' ? ' on' : ''}"></i><span class="sr">${c === '1' ? 'yes' : 'no'}</span></td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">Filled means the topic was reported in that paper. Source: the CrosslineEdu reviews linked below.${S.subject === 'physics' ? ' The June 2026 physics paper has no public review.' : ''}</p></section>
   ${SITTINGS.filter(s => s.subject === S.subject).map(s => `<section class="sec sit"><div class="shead"><h2>${s.name}</h2><p>${s.level}</p></div><dl class="notes">${s.notes.map(n => `<div><dt>${n[0]}</dt><dd>${n[1]}</dd></div>`).join('')}</dl><details><summary>The 48 question types in our version</summary><p class="note">The review does not describe every question. Open slots are filled with types that come back most.</p><div class="types">${s.map.map(cardRow).join('')}</div></details><p class="acts">${btn('test', 'Take this test', 'main', `data-k="${s.id}"`)}</p></section>`).join('')}
   <section class="sec"><h2>Past papers solved on video</h2>${videoBox(PAST_VIDEOS[S.subject])}</section>
   <section class="sec"><h2>Where to read more</h2><ul class="plain">${PAST_LINKS[S.subject].map(l => `<li><a href="${l[1]}">${l[0]}</a></li>`).join('')}</ul></section>`);
@@ -354,12 +355,12 @@ function pPast() {
 // ---- Formulas ----
 let cover = false, find = '';
 const fHits = () => { const q = find.trim().toLowerCase(); return mine().map(t => ({...t, f: !q || t.name.toLowerCase().includes(q) ? t.f : t.f.filter(f => (f[0] + ' ' + f[2]).toLowerCase().includes(q))})).filter(t => t.f.length); };
-const fForm = t => `<section class="form"><h2><a href="#/topic/${t.id}">${t.name}</a></h2><dl class="fl">${fRows(t, cover)}</dl></section>`;
-let fRun = 0;
-function fList() { // the first topics at once, the rest one at a time so the phone never stops
-  const all = fHits(), run = ++fRun; if (!all.length) return '<p>No formula matches. Try a topic name, such as “circle”.</p>';
-  const rest = all.slice(3), add = () => { const l = $('#flist'); if (run !== fRun || !l || !rest.length) return; l.insertAdjacentHTML('beforeend', fForm(rest.shift())); setTimeout(add); };
-  setTimeout(add); return all.slice(0, 3).map(fForm).join('');
+const fForm = t => `<section class="form" style="--h: ${52 + t.f.length * 78}px"><h2><a href="#/topic/${t.id}">${t.name}</a></h2><dl class="fl">${fRows(t, cover)}</dl></section>`;
+function fList() { // two columns with about the same number of formulas; the browser lays out only the cards near the screen
+  const all = fHits(); if (!all.length) return '<p>No formula matches. Try a topic name, such as “circle”.</p>';
+  const size = t => t.f.length + 1, half = all.reduce((n, t) => n + size(t), 0) / 2, cols = ['', '']; let n = 0;
+  for (const t of all) { cols[n < half ? 0 : 1] += fForm(t); n += size(t); }
+  return cols.map(c => `<div>${c}</div>`).join('');
 }
 function pFormulas() {
   return wrap('', `<header class="head"><h1>${subj(S.subject)} formulas</h1><p class="lead">There is no formula sheet in the exam. Cover them, say each one, then check.</p></header>
@@ -387,28 +388,30 @@ const TAB = {past: 'tests', mistakes: 'practice'}; // on a phone these two open 
 const PARENT = {topic: 'topics', drill: 'practice', test: 'tests', result: 'tests'};
 const go = h => { if (location.hash === h) render(true); else location.hash = h; };
 const themeName = () => `<i class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${!S.theme ? 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z' : 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400'}"/></svg></i><span>${S.theme ? 'Light page' : 'Dark page'}</span>`;
+// The menu is built once and only updated after that, so its colours can fade and a click never lands on a button that has just been replaced.
+$('#navc').innerHTML = `<div class="seg" role="group" aria-label="Subject">${['math', 'physics'].map(s => `<button type="button" data-act="subject" data-s="${s}">${subj(s)}</button>`).join('')}</div>
+  <ul>${NAV.map(([id, l]) => `<li class="hue k-${id}${TAB[id] ? ' wide' : ''}"><a href="#/${id}"><i class="ico">${glyph(id)}</i><span class="lbl">${l.replace(' exams', '<span> exams</span>')}</span>${id === 'mistakes' ? '<span class="cnt" hidden></span>' : ''}</a></li>`).join('')}</ul><button type="button" class="theme" data-act="theme"></button>`;
 let lastPage = '';
 function render(top) {
   const [name, a, b] = location.hash.replace(/^#\//, '').split('/'), page = PAGES[name] ? name : 'home';
   const f = document.activeElement?.closest?.('[data-act]'), keep = !top && f && `[data-act="${f.dataset.act}"]` + ['i', 'q', 's'].map(k => f.dataset[k] === undefined ? '' : `[data-${k}="${f.dataset[k]}"]`).join('');
   $('#page').innerHTML = PAGES[page](a);
-  paint(); $('#page').classList.toggle('enter', !!top); $('#page').classList.remove('shown');
+  paint(); $('#page').classList.remove('shown');
   document.body.classList.toggle('testing', page === 'test' && !!S.run);
   const cur = PARENT[page] || page, n = dueMiss().length; document.body.className = document.body.className.replace(/\b(hue|k-\w+)\b/g, '').trim() + ' hue k-' + cur;
-  $('#navc').innerHTML = `<div class="seg" role="group" aria-label="Subject">${['math', 'physics'].map(s => `<button type="button" data-act="subject" data-s="${s}" aria-pressed="${S.subject === s}">${subj(s)}</button>`).join('')}</div>
-  <ul>${NAV.map(([id, l]) => `<li class="hue k-${id}${TAB[id] ? ' wide' : ''}"><a href="#/${id}"${(TAB[cur] || cur) === id ? ' class="tab"' : ''} ${cur === id ? 'aria-current="page"' : ''}><i class="ico">${glyph(id)}</i><span class="lbl">${l.replace(' exams', '<span> exams</span>')}</span>${id === 'mistakes' && n ? `<span class="cnt">${n}</span>` : ''}</a></li>`).join('')}</ul><button type="button" class="theme" data-act="theme">${themeName()}</button>`;
-  lenses(); { const m = $('.mapbox'), a = $('.map .here .st'); if (a && m.scrollWidth > m.clientWidth) m.scrollLeft += a.getBoundingClientRect().left - m.getBoundingClientRect().left - m.clientWidth / 2; }
-  { const s = $('.head .strip'), c = s?.querySelector('[aria-current]'); if (c && s.scrollWidth > s.clientWidth) s.scrollLeft = c.offsetLeft - s.offsetLeft - (s.clientWidth - c.offsetWidth) / 2; }
+  for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', b.dataset.s === S.subject);
+  for (const e of document.querySelectorAll('#navc li a')) { const id = e.hash.slice(2); e.classList.toggle('tab', (TAB[cur] || cur) === id); if (cur === id) e.setAttribute('aria-current', 'page'); else e.removeAttribute('aria-current'); }
+  $('.cnt').textContent = n; $('.cnt').hidden = !n; lenses();
   const h = $('#page h1'); document.title = (h && page !== 'home' ? h.textContent.trim() + ', ' : '') + 'CSCA Prep';
   if (top) {
     window.scrollTo(0, 0); $('#page').focus({preventScroll: true});
     const at = p => NAV.findIndex(x => x[0] === (PARENT[p] || p)), way = Math.sign(at(page) - at(lastPage)); // the page arrives from the side of the line you came from
-    if (!calm.matches) $('#page').firstElementChild.animate(small.matches ? [{opacity: .3}, {opacity: 1}] : [{opacity: 0, transform: `translateY(${way * 26}px)`}, {opacity: 1, transform: 'none'}], {duration: small.matches ? 160 : 340, easing: 'cubic-bezier(.2, .8, .2, 1)'});
+    if (!calm.matches) $('#page').firstElementChild.animate(small.matches ? [{opacity: .3}, {opacity: 1}] : [{opacity: 0, transform: `translateY(${way * 10}px)`}, {opacity: 1, transform: 'none'}], {duration: small.matches ? 160 : 220, easing: 'cubic-bezier(.2, .8, .2, 1)'});
   }
   if (b === 'videos') $('#videos')?.scrollIntoView();
   if (page === 'test' && S.run) { const o = $('.orows'), c = $('.orow.cur'); if (o.scrollHeight > o.clientHeight) o.scrollTop = c.offsetTop - o.clientHeight / 2; }
   if (keep) $(keep)?.focus({preventScroll: true});
-  lastPage = page; trains();
+  lastPage = page;
 }
 function ask(title, text, buttons) { // a button with a third part stays open
   const d = $('#dlg'); if (d.open) d.close();
@@ -418,6 +421,7 @@ function ask(title, text, buttons) { // a button with a third part stays open
 }
 function play(id) {
   const v = [...TOPICS.flatMap(t => t.v), ...PAST_VIDEOS.math, ...PAST_VIDEOS.physics].find(v => v[0] === id);
+  $('#vtitle').textContent = v[1];
   if (!navigator.onLine) { $('#screen').innerHTML = `<p>No internet connection. Connect, then choose the video again.</p>`; return; }
   $('#screen').innerHTML = `<iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&playsinline=1&rel=0&hl=en" title="${esc(v[1])}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
   document.querySelectorAll('.vidlist button').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id));
@@ -436,7 +440,7 @@ function finish() { const t = S.run, e = t.ans.filter(x => x === null).length; a
 
 const ACT = {
   subject: e => { S.subject = e.dataset.s; save(); const p = location.hash.split('/')[1]; if (['topic', 'result', 'drill', 'test'].includes(p)) go('#/' + PARENT[p]); else render(true); },
-  theme: e => { S.theme = S.theme ? '' : 'dark'; save(); paint(); e.innerHTML = themeName(); },
+  theme: () => { S.theme = S.theme ? '' : 'dark'; save(); paint(); },
   videos: () => $('#videos').scrollIntoView({behavior: calm.matches || small.matches ? 'auto' : 'smooth'}),
   go: (e, ev) => { if (!ev.target.closest('a')) go(e.dataset.to); },
   one: e => practise([e.dataset.id], 5, location.hash || '#/home'), topic: e => practise(T_(e.dataset.id).skills, Math.max(10, T_(e.dataset.id).skills.length), '#/topic/' + e.dataset.id),
@@ -500,21 +504,18 @@ setInterval(() => { // the clock runs only while the test is on screen
 }, 500);
 addEventListener('hashchange', () => { if (lastPage === 'test') save(); render(true); });
 addEventListener('beforeunload', save);
-// trains stop while another window is in front
-function trains() { const m = $('.map'); if (m) !APP || document.hasFocus() ? m.unpauseAnimations() : m.pauseAnimations(); }
 for (const e of ['focus', 'visibilitychange']) addEventListener(e, () => { if (!document.hidden && lastPage === 'home' && S.day && S.day !== day()) render(); }, true); // left open past midnight: today's plan is a new one
-addEventListener('focus', trains); addEventListener('blur', trains);
 render();
-small.addEventListener('change', () => { if (lastPage === 'home') render(); }); // turning the phone changes the map; other pages keep their video and question
+let cols = mapCols(); addEventListener('resize', () => { const n = mapCols(); if (n !== cols) { cols = n; if (lastPage === 'home') render(); } }); // a new width can change the map; other pages keep their video and question
 // Draw lesson formulas ahead of time, a few at a time while nothing else happens, so lessons open at once.
 const idle = window.requestIdleCallback ? f => requestIdleCallback(f, {timeout: 300}) : (f => setTimeout(() => f({timeRemaining: () => 8}), 60));
 (function ahead() {
   const todo = [...TOPICS].sort((a, b) => (b.subject === S.subject) - (a.subject === S.subject)).flatMap(t => [...t.f.flatMap(f => [() => fTex(f[1]), () => f[2] && tx(f[2])]), ...[t.intro, ...t.lesson.map(l => l[1]), t.ex.q, ...t.ex.s, ...t.rules, ...t.traps].map(s => () => tx(s))]);
   // lay out a few lines out of sight: the first use of each maths font is the slow one
   const warm = nextTopic() || mine()[0], box = document.createElement('div'); box.className = 'warm'; box.setAttribute('aria-hidden', 'true');
-  todo.unshift(...[...warm.lesson.map(l => tx(l[1])), ...warm.f.map(f => fTex(f[1])), '$\\displaystyle\\sum_{k=1}^{n}\\left(\\dfrac{a}{\\sqrt b}\\right)\\in\\mathbb R$'].map(h => () => { box.innerHTML = h[0] === '$' ? tx(h) : h; document.body.append(box); box.offsetHeight; box.remove(); }));
+  todo.unshift(...['<p class="verdict">✓✗</p>', warm.fig?.() || '', ...warm.lesson.map(l => tx(l[1])), ...warm.f.map(f => fTex(f[1])), '$\\displaystyle\\sum_{k=1}^{n}\\left(\\dfrac{a}{\\sqrt b}\\right)\\in\\mathbb R$'].map(h => () => { box.innerHTML = h[0] === '$' ? tx(h) : h; document.body.append(box); box.offsetHeight; box.remove(); }));
   // the maths fonts too: the first formula on a page used to stop everything while they loaded
-  const fonts = ['400 16px KaTeX_Main', 'italic 400 16px KaTeX_Math', '400 16px KaTeX_AMS', '400 16px KaTeX_Size1', '400 16px KaTeX_Size2', '400 16px KaTeX_Size3', '400 16px KaTeX_Size4', '700 16px KaTeX_Main'].map(f => document.fonts.load(f));
+  const fonts = ['400 16px Serif4', '400 16px KaTeX_Main', 'italic 400 16px KaTeX_Math', '400 16px KaTeX_AMS', '400 16px KaTeX_Size1', '400 16px KaTeX_Size2', '400 16px KaTeX_Size3', '400 16px KaTeX_Size4', '700 16px KaTeX_Main'].map(f => document.fonts.load(f, 'aα'));
   const step = d => { do todo.shift()?.(); while (todo.length && d.timeRemaining() > 4); if (todo.length) idle(step); };
   Promise.allSettled(fonts).then(() => setTimeout(() => idle(step), 500));
 })();
