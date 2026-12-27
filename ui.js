@@ -10,7 +10,7 @@ const okTest = t => isObj(t) && Array.isArray(t.qs) && t.qs.length && t.qs.every
 function clean(x) { // drops anything that is damaged or belongs to a removed question type
   const d = blank(), old = q => x.v !== VER && CHANGED.has(q[0]);
   if (x.subject === 'physics') d.subject = 'physics';
-  if (x.theme === 'light') d.theme = 'light';
+  if (x.theme === 'dark') d.theme = 'dark';
   if (isObj(x.skills)) for (const k in x.skills) { const s = x.skills[k]; if (SKILLS[k] && isObj(s) && s.n >= s.c && s.c >= 0) d.skills[k] = {n: +s.n, c: +s.c, s: +s.s || 0, l: s.l >= 0 && s.l < 4 ? s.l : 0, k: +s.k || 0, t: +s.t || 0}; }
   if (Array.isArray(x.miss)) d.miss = x.miss.filter(m => isObj(m) && okQ([m.id, m.seed])).map(m => ({id: m.id, seed: m.seed, pick: m.pick >= 0 && m.pick < 4 && m.pick !== null && !old([m.id]) ? +m.pick : null, r: m.r ? 1 : 0, due: +m.due || 0}));
   if (Array.isArray(x.tests)) d.tests = x.tests.filter(okTest).map(t => t.qs.some(old) ? {...t, old: 1} : t);
@@ -63,6 +63,7 @@ const known = id => st(id).s >= 2;
 const btn = (act, label, cls = '', extra = '') => `<button type="button" class="btn ${cls}" data-act="${act}" ${extra}>${label}</button>`;
 const box = (l, on, cls = '') => `<i class="bx${on ? ' on' : ''} ${cls}">${l}</i>`;
 const freqOf = id => { const f = FREQ[T_(id).subject], r = f.rows.filter(x => x[2] === id).map(x => [...x[1]].filter(c => c === '1').length); return [r.length ? Math.max(...r) : 0, f.cols.length]; };
+const glyph = id => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg>`;
 // The syllabus as a metro map: an area is a line, a topic is a station. Lines meet where one topic needs another.
 const AREAS = {
   math: [['Algebra', 'sets ineq vec cplx'], ['Functions', 'func prop expo log deriv'], ['Trigonometry', 'trig trigid triggraph'], ['Sequences', 'arith geom'], ['Geometry', 'line circle ellipse hyper parab solid'], ['Probability and data', 'prob stat']],
@@ -75,21 +76,22 @@ const MAP = {
   physics: {track: ['M100 110H660', 'M240 110V250H660', 'M520 250L590 180H820', 'M240 250V370H520', 'M520 370H800', 'M820 180L890 250V410L820 480H540'],
     at: {units: [100, 110, 'a', 'Units, vectors'], kin: [240, 110, 'a', 'Straight line'], fall: [380, 110, 'a', 'Free fall'], circ: [520, 110, 'a', 'Circular'], grav: [660, 110, 'a', 'Gravitation'], force: [240, 250, 'l', 'Forces'], newton: [380, 250, 'b', 'Newton’s laws'], work: [520, 250, 'b', 'Work, energy'], mom: [660, 250, 'b', 'Momentum'], shm: [680, 180, 'a', 'Oscillation'], wave: [820, 180, 'a', 'Waves'], estat: [240, 370, 'b', 'Electric field'], epot: [380, 370, 'b', 'Potential'], circuit: [520, 370, 'b', 'Circuits'], mag: [660, 370, 'b', 'Magnetic force'], induc: [800, 370, 'b', 'Induction'], optics: [890, 250, 'r', 'Refraction'], interf: [890, 330, 'r', 'Interference'], photo: [890, 410, 'r', 'Photoelectric'], atom: [820, 480, 'b', 'Atoms'], thermo: [680, 480, 'b', 'First law'], gas: [540, 480, 'b', 'Gases']}}
 };
+const SYM = {math: ['x', 'f', '\\theta', 'a_n', '\\triangle', '\\sigma'], physics: ['v', 'F', '\\lambda', 'I', 'B', 'T']}; // the letter each area is known by
 const areaOf = id => AREAS[T_(id).subject].findIndex(a => a[1].split(' ').includes(id)) + 1;
-const SIDE = {a: [0, -33, 'middle'], b: [0, 44, 'middle'], r: [33, 5, 'start'], l: [-22, 38, 'end'], p: [0, 30, 'middle']};
+const SIDE = {a: [0, -33, 'middle'], b: [0, 44, 'middle'], r: [33, 5, 'start'], l: [-22, 40, 'end'], p: [0, 38, 'middle']};
 function phoneMap() {
-  const ids = AREAS[S.subject].flatMap(a => a[1].split(' ')), X = [64, 172, 280], at = {}; let d = 'M64 24';
+  const ids = AREAS[S.subject].flatMap(a => a[1].split(' ')), X = [64, 172, 280], at = {}; let d = 'M64 30';
   ids.forEach((id, i) => {
-    const row = i / 3 | 0, back = row % 2, y = 24 + row * 70, x = X[back ? 2 - i % 3 : i % 3]; at[id] = [x, y, 'p', MAP[S.subject].at[id][3]];
-    d += `H${x}`; if (i % 3 === 2 && ids[i + 1]) d += `H${back ? 40 : 304}A35 35 0 0 ${back ? 0 : 1} ${back ? 40 : 304} ${y + 70}`;
+    const row = i / 3 | 0, back = row % 2, y = 30 + row * 84, x = X[back ? 2 - i % 3 : i % 3]; at[id] = [x, y, 'p', MAP[S.subject].at[id][3]];
+    d += `H${x}`; if (i % 3 === 2 && ids[i + 1]) d += `H${back ? 46 : 298}A42 42 0 0 ${back ? 0 : 1} ${back ? 46 : 298} ${y + 84}`;
   });
-  return {track: [d], at, box: `0 0 344 ${Math.ceil(ids.length / 3) * 70 - 8}`};
+  return {track: [d], at, box: `0 0 344 ${Math.ceil(ids.length / 3) * 84 - 2}`};
 }
 function metro(next) {
   const phone = small.matches, m = phone ? phoneMap() : MAP[S.subject];
   return `<div class="mapbox"><div class="mapin"><svg class="map" viewBox="${m.box || '30 56 1010 482'}" role="group" aria-label="${subj(S.subject)} topics as a metro map">${m.track.map(d => `<path d="${d}" pathLength="1"/>`).join('')}${m.track.map((d, i) => train(d, 15 + i * 3, i * 1.3)).join('')}${mine().map(t => {
     const [x, y, side, label] = m.at[t.id], [dx, dy, anchor] = SIDE[side], k = topicKnown(t), n = t.skills.length;
-    return `<a href="#/topic/${t.id}" style="--at: ${Math.round(phone ? y : x * .75)}" class="stop${t === next ? ' here' : ''}" aria-label="${esc(t.name)}, ${k} of ${n} question types mastered${t === next ? ', next lesson' : ''}"><title>${esc(t.name)}: ${k} of ${n} mastered</title><circle class="hit" cx="${x}" cy="${y}" r="${phone ? 30 : 24}"/>${t === next ? `<circle class="halo" cx="${x}" cy="${y}" r="19"/>` : ''}<g class="dot"><circle class="st" cx="${x}" cy="${y}" r="11"/>${k ? `<circle class="pie" cx="${x}" cy="${y}" r="4" pathLength="100" stroke-dasharray="${k / n * 100} 100" transform="rotate(-90 ${x} ${y})"/>` : ''}</g><text x="${x + dx}" y="${y + dy}" text-anchor="${anchor}">${label}</text></a>`;
+    return `<a href="#/topic/${t.id}" style="--at: ${Math.round(phone ? y : x * .75)}" class="stop hue a${areaOf(t.id)}${t === next ? ' here' : ''}" aria-label="${esc(t.name)}, ${k} of ${n} question types mastered${t === next ? ', next lesson' : ''}"><title>${esc(t.name)}: ${k} of ${n} mastered</title><circle class="hit" cx="${x}" cy="${y}" r="${phone ? 30 : 24}"/>${t === next ? `<circle class="halo" cx="${x}" cy="${y}" r="25"/>` : ''}<g class="dot"><circle class="st" cx="${x}" cy="${y}" r="18"/><circle class="mid" cx="${x}" cy="${y}" r="4.500"/>${k ? `<circle class="pie" cx="${x}" cy="${y}" r="10.500" pathLength="100" stroke-dasharray="${k / n * 100} 100" transform="rotate(-90 ${x} ${y})"/>` : ''}</g><text x="${x + dx}" y="${y + dy}" text-anchor="${anchor}">${label}</text></a>`;
   }).join('')}</svg></div></div>`;
 }
 // A train runs to the end of its line, waits, and comes back. None on a phone (they redraw the map all the time) or when animations are off.
@@ -109,10 +111,11 @@ function lenses() { // place the two menu selections and size them to the curren
   }
 }
 function paint() { // theme and subject colours, for the page and for the window buttons
-  document.body.dataset.subject = S.subject; document.body.dataset.theme = S.theme || 'dark';
-  $('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--sheet').trim();
+  document.body.dataset.subject = S.subject; document.body.dataset.theme = S.theme || 'light';
+  $('meta[name=theme-color]').content = getComputedStyle(document.body).getPropertyValue('--shell').trim();
 }
-const strip = (ids, cur) => `<ol class="strip">${ids.map(T_).map(t => `<li><a href="#/topic/${t.id}" ${t.id === cur ? 'aria-current="true"' : ''}><span class="parts" aria-hidden="true">${t.skills.map((_, i) => `<i${i < topicKnown(t) ? ' class="on"' : ''}></i>`).join('')}</span><b>${cur ? MAP[t.subject].at[t.id][3] : t.name}</b>${cur ? '' : `<small><span>${freqText(t.id)}</span> <span>${topicKnown(t)} of ${t.skills.length} mastered</span></small>`}</a></li>`).join('')}</ol>`;
+const strip = (ids, cur) => `<ol class="strip">${ids.map(T_).map(t => `<li><a href="#/topic/${t.id}" ${t.id === cur ? 'aria-current="true"' : ''}>${MAP[t.subject].at[t.id][3]}</a></li>`).join('')}</ol>`;
+const topicRows = ids => `<ul class="rows group">${ids.map(T_).map(t => `<li><a href="#/topic/${t.id}"><span class="sym" aria-hidden="true">${tex(SYM[t.subject][areaOf(t.id) - 1])}</span><span><b>${t.name}</b><small>${freqText(t.id)}, ${topicKnown(t)} of ${t.skills.length} mastered</small></span><span class="parts" aria-hidden="true">${t.skills.map((_, i) => `<i${i < topicKnown(t) ? ' class="on"' : ''}></i>`).join('')}</span><span class="pill" aria-hidden="true">Open</span></a></li>`).join('')}</ul>`;
 const topicKnown = t => t.skills.filter(known).length;
 
 const keyOf = q => { let h = 7; for (const c of q.q + q.o[q.a]) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h; }; // the same for the same question
@@ -202,35 +205,40 @@ const bubble = (id, i) => { const s = st(id), k = known(id), n = SKILLS[id].name
 // What to do today, from the days left and from what this student knows.
 function plan(sub) {
   const D = day(), x = nextExam(sub), n = k => D.n[k] || 0, due = dueMiss(sub).length, rows = [], today = new Date().setHours(0, 0, 0, 0);
-  if (x && x.days <= 1) rows.push({t: 'Read all formulas once', s: 'No new lessons now. Sleep well.', go: '#/formulas'});
+  if (x && x.days <= 1) rows.push({k: 'formulas', w: 'All of them', t: 'Read all formulas once', s: 'No new lessons now. Sleep well.', go: '#/formulas'});
   else {
     const id = D.topic[sub] ??= nextTopic(sub)?.id, all = TOPICS.filter(t => t.subject === sub).flatMap(t => t.skills);
-    if (id) rows.push({t: `Lesson: ${T_(id).name}`, s: 'Read it, then practise 10 questions.', n: n(id), go: '#/topic/' + id});
-    rows.push({t: '10 mixed questions', s: 'From all topics, the ones you know least first.', n: n('mix ' + sub), act: 'mix'});
+    if (id) rows.push({k: 'topics', w: 'Lesson', t: `Lesson: ${T_(id).name}`, s: 'Read it, then practise 10 questions.', n: n(id), go: '#/topic/' + id});
+    rows.push({k: 'practice', w: 'All topics', t: '10 mixed questions', s: 'From all topics, the ones you know least first.', n: n('mix ' + sub), act: 'mix'});
     const last = S.tests.find(t => t.subject === sub && t.qs.length > 5)?.t || 0, gap = x && x.days <= 9 ? 2 : 6;
-    if (x && (last >= today || last < today - (gap - 1) * 864e5)) { const full = all.filter(known).length > all.length / 3; rows.push({t: full ? 'Full paper' : 'Short test', s: full ? '48 questions, 60 minutes.' : '16 questions, 20 minutes.', done: last >= today, act: 'test', k: full ? 48 : 16}); }
+    if (x && (last >= today || last < today - (gap - 1) * 864e5)) { const full = all.filter(known).length > all.length / 3; rows.push({t: full ? 'Full paper' : 'Short test', s: full ? '48 questions, 60 minutes.' : '16 questions, 20 minutes.', done: last >= today, act: 'test', k: 'tests', w: full ? '60 min' : '20 min', size: full ? 48 : 16}); }
   }
-  if (due || n('redo ' + sub)) rows.push({t: due ? `Redo ${plural(due, 'mistake')}` : 'Redo mistakes', s: 'The same types with new numbers.', done: !due, act: 'redo'});
+  if (due || n('redo ' + sub)) rows.push({k: 'mistakes', w: 'Review', t: due ? `Redo ${plural(due, 'mistake')}` : 'Redo mistakes', s: 'The same types with new numbers.', done: !due, act: 'redo'});
   for (const r of rows) r.done ??= r.n >= 10;
   return rows;
 }
-function planList() {
-  const rows = plan(S.subject), first = rows.find(r => !r.done), other = S.subject === 'math' ? 'physics' : 'math', o = plan(other);
-  return `<ol class="plan" aria-label="Plan for today">${rows.map(r => { const c = r === first ? 'main' : '', lab = r.go ? 'Open' : 'Start'; return `<li class="${r.done ? 'done' : ''}">${box(r.done ? '✓' : '', r.done)}<div><b>${r.t}</b><span>${r.done ? 'Done today.' : r.s + (r.n ? ` ${r.n} of 10 done.` : '')}</span></div>${r.done ? '' : r.go ? `<a class="btn ${c}" href="${r.go}" aria-label="Open: ${r.t}">${lab}</a>` : btn(r.act, lab, c, `${r.k ? `data-k="${r.k}"` : ''} aria-label="Start: ${r.t}"`)}</li>`; }).join('')}</ol><p class="note">${first ? '' : `${subj(S.subject)} is done for today. `}${subj(other)} today: ${o.filter(r => r.done).length} of ${o.length} done.</p>`;
+const TICK = 'M5 12.500l4.500 4.500L19 7.500';
+const startOf = (r, cls, body) => r.go ? `<a class="${cls}" href="${r.go}" aria-label="Open: ${r.t}">${body}</a>` : `<button type="button" class="${cls}" data-act="${r.act}" ${r.size ? `data-k="${r.size}"` : ''} aria-label="Start: ${r.t}">${body}</button>`;
+const hero = (k, when, title, text, action) => `<section class="hero hue k-${k}"><div><p class="when">${when}</p><h2>${title}</h2><p>${text}</p><p class="acts">${action}</p></div><span class="tile" aria-hidden="true">${glyph(k)}</span></section>`;
+function today() { // the next task as one big card, then all steps of the day
+  const rows = plan(S.subject), at = rows.findIndex(r => !r.done), r = rows[at], other = S.subject === 'math' ? 'physics' : 'math', o = plan(other);
+  return `${r ? hero(r.k, `Step ${at + 1} of ${rows.length} today`, r.t, r.s + (r.n ? ` ${r.n} of 10 done.` : ''), startOf(r, 'btn', r.go ? 'Open' : r.n ? 'Continue' : 'Start')) : hero('home', `All ${rows.length} steps are done`, `${subj(S.subject)} is done for today`, `Come back tomorrow, or do some ${subj(other).toLowerCase()} now.`, `<button type="button" class="btn" data-act="subject" data-s="${other}">Go to ${subj(other).toLowerCase()}</button>`)}
+  <ol class="plan" aria-label="Plan for today">${rows.map((r, i) => `<li class="hue k-${r.k}${r.done ? ' done' : i === at ? ' now' : ''}" style="--n: ${i}">${startOf(r, 'step', `<span class="node">${r.done ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TICK}"/></svg>` : glyph(r.k)}</span><b>${r.k === 'topics' ? MAP[S.subject].at[r.go.split('/')[2]][3] : r.t}</b><small>${r.done ? 'Done' : r.n ? `${r.n} of 10` : r.w}</small>`)}</li>`).join('')}</ol><p class="note">${subj(other)} today: ${o.filter(r => r.done).length} of ${o.length} done.</p>`;
 }
 function pHome() {
-  const p = SITTINGS.find(s => s.subject === S.subject), t = nextTopic(), n = p.map.filter(known).length;
-  return wrap('home', `<header class="top"><div>${S.run ? `<h1>${subj(S.run.subject)} test in progress</h1><p>${S.run.ans.filter(a => a !== null).length} of ${S.run.qs.length} answered, ${clock(S.run.left)} left.</p><p class="acts">${btn('resume', 'Continue the test', 'main')}</p>`
-    : `<h1>Today’s plan</h1><p>${t ? `Next stop: ${t.name}. ${freqOf(t.id)[0] ? `Asked in ${freqOf(t.id)[0] === freqOf(t.id)[1] ? 'all' : freqOf(t.id)[0] + ' of'} ${freqOf(t.id)[1]} papers on record.` : 'On the syllabus.'}` : `Every ${subj(S.subject).toLowerCase()} question type is mastered. Keep your speed with full papers.`}</p>${planList()}`}</div><aside>${examFacts()}</aside></header>
-  ${metro(S.run ? null : t)}
-  <section class="sec"><div class="shead"><h2>${p.name} paper, question by question</h2><p>${n} of 48 mastered. Two different ones right in a row fill a circle.</p></div><div class="bubs">${p.map.map(bubble).join('')}</div><p class="say" id="say" aria-hidden="true">Choose a number to practise that question type.</p></section>
-  ${self.CompressionStream ? `<section class="sec"><h2>Your progress</h2><p>It is saved on this device only. To move it to another phone or computer, copy it here and paste it there.</p><p class="acts small">${btn('copyout', 'Copy progress')}${btn('pastein', 'Paste progress')}</p></section>` : ''}`);
+  const p = SITTINGS.find(s => s.subject === S.subject), t = nextTopic(), n = p.map.filter(known).length, date = new Date().toLocaleDateString('en-GB', {weekday: 'long', day: 'numeric', month: 'long'});
+  return wrap('home', `<h1>Today <span>${date}</span></h1>
+  ${S.run ? hero('tests', 'Test in progress', `${subj(S.run.subject)}: ${S.run.name}`, `${S.run.ans.filter(a => a !== null).length} of ${S.run.qs.length} answered, ${clock(S.run.left)} left.`, btn('resume', 'Continue the test')) : today()}
+  <aside class="group facts">${examFacts()}</aside>
+  <section class="sec"><div class="shead"><h2>All ${subj(S.subject).toLowerCase()} topics</h2><p>${t ? `Next: ${t.name}, ${freqOf(t.id)[0] ? `asked in ${freqOf(t.id)[0] === freqOf(t.id)[1] ? 'all' : freqOf(t.id)[0] + ' of'} ${freqOf(t.id)[1]} papers on record` : 'on the syllabus'}.` : 'Every question type is mastered. Keep your speed with full papers.'}</p></div>${metro(S.run ? null : t)}</section>
+  <section class="sec"><div class="shead"><h2>${p.name} paper, question by question</h2><p>${n} of 48 mastered. Two different ones right in a row fill a circle.</p></div><div class="group"><div class="bubs">${p.map.map(bubble).join('')}</div><p class="say" id="say" aria-hidden="true">Choose a number to practise that question type.</p></div></section>
+  ${self.CompressionStream ? `<section class="sec"><h2>Your progress</h2><div class="group"><p>It is saved on this device only. To move it to another phone or computer, copy it here and paste it there.</p><p class="acts small">${btn('copyout', 'Copy progress')}${btn('pastein', 'Paste progress')}</p></div></section>` : ''}`);
 }
 
 // ---- Topics ----
 const freqText = id => { const [a, b] = freqOf(id); return a ? `${a} of ${b} papers` : SITTINGS.some(s => s.map.some(k => SKILLS[k].topic === id)) ? 'Some papers' : 'Syllabus only'; };
 function pTopics() {
-  return wrap('', `<header class="head"><h1>${subj(S.subject)} topics</h1></header>${AREAS[S.subject].map(([name, ids]) => `<section class="line"><h2>${name}</h2>${strip(ids.split(' '))}</section>`).join('')}`);
+  return wrap('', `<header class="head"><h1>${subj(S.subject)} topics</h1></header>${AREAS[S.subject].map(([name, ids]) => `<section class="line hue a${areaOf(ids.split(' ')[0])}"><h2>${name}</h2>${topicRows(ids.split(' '))}</section>`).join('')}`);
 }
 const pieces = s => { let d = 0, out = ['']; for (const m of s.matchAll(/\\quad|,\\ |\\iff|\\?[^]/g)) { const c = m[0]; if (c === '{') d++; if (c === '}') d--; if (!d && (c === '\\quad' || c === ',\\ ')) out.push(''); else if (!d && c === '\\iff') out.push('\\iff '); else out[out.length - 1] += c; } return out.map(x => x.trim().replace(/,$/, '')).filter(Boolean); };
 const fTex = s => pieces(s).map(p => `<span class="fp">${tex(p, true)}</span>`).join(' '); // a formula stays on one line, two formulas may go under each other
@@ -378,7 +386,7 @@ const ICON = { // 24 by 24 outlines
 const TAB = {past: 'tests', mistakes: 'practice'}; // on a phone these two open from another tab
 const PARENT = {topic: 'topics', drill: 'practice', test: 'tests', result: 'tests'};
 const go = h => { if (location.hash === h) render(true); else location.hash = h; };
-const themeName = () => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${S.theme ? 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z' : 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400'}"/></svg><span>${S.theme ? 'Dark theme' : 'Light theme'}</span>`;
+const themeName = () => `<i class="ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${!S.theme ? 'M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z' : 'M12 8a4 4 0 1 0 0 8a4 4 0 0 0 0-8M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400'}"/></svg></i><span>${S.theme ? 'Light page' : 'Dark page'}</span>`;
 let lastPage = '';
 function render(top) {
   const [name, a, b] = location.hash.replace(/^#\//, '').split('/'), page = PAGES[name] ? name : 'home';
@@ -386,16 +394,16 @@ function render(top) {
   $('#page').innerHTML = PAGES[page](a);
   paint(); $('#page').classList.toggle('enter', !!top); $('#page').classList.remove('shown');
   document.body.classList.toggle('testing', page === 'test' && !!S.run);
-  const cur = PARENT[page] || page, n = dueMiss().length;
+  const cur = PARENT[page] || page, n = dueMiss().length; document.body.className = document.body.className.replace(/\b(hue|k-\w+)\b/g, '').trim() + ' hue k-' + cur;
   $('#navc').innerHTML = `<div class="seg" role="group" aria-label="Subject">${['math', 'physics'].map(s => `<button type="button" data-act="subject" data-s="${s}" aria-pressed="${S.subject === s}">${subj(s)}</button>`).join('')}</div>
-  <ul>${NAV.map(([id, l]) => `<li${TAB[id] ? ' class="wide"' : ''}><a href="#/${id}"${(TAB[cur] || cur) === id ? ' class="tab"' : ''} ${cur === id ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[id]}"/></svg><span class="lbl">${l.replace(' exams', '<span> exams</span>')}</span>${id === 'mistakes' && n ? `<span class="cnt">${n}</span>` : ''}</a></li>`).join('')}</ul><button type="button" class="theme" data-act="theme">${themeName()}</button>`;
+  <ul>${NAV.map(([id, l]) => `<li class="hue k-${id}${TAB[id] ? ' wide' : ''}"><a href="#/${id}"${(TAB[cur] || cur) === id ? ' class="tab"' : ''} ${cur === id ? 'aria-current="page"' : ''}><i class="ico">${glyph(id)}</i><span class="lbl">${l.replace(' exams', '<span> exams</span>')}</span>${id === 'mistakes' && n ? `<span class="cnt">${n}</span>` : ''}</a></li>`).join('')}</ul><button type="button" class="theme" data-act="theme">${themeName()}</button>`;
   lenses(); { const m = $('.mapbox'), a = $('.map .here .st'); if (a && m.scrollWidth > m.clientWidth) m.scrollLeft += a.getBoundingClientRect().left - m.getBoundingClientRect().left - m.clientWidth / 2; }
   { const s = $('.head .strip'), c = s?.querySelector('[aria-current]'); if (c && s.scrollWidth > s.clientWidth) s.scrollLeft = c.offsetLeft - s.offsetLeft - (s.clientWidth - c.offsetWidth) / 2; }
   const h = $('#page h1'); document.title = (h && page !== 'home' ? h.textContent.trim() + ', ' : '') + 'CSCA Prep';
   if (top) {
     window.scrollTo(0, 0); $('#page').focus({preventScroll: true});
     const at = p => NAV.findIndex(x => x[0] === (PARENT[p] || p)), way = Math.sign(at(page) - at(lastPage)); // the page arrives from the side of the line you came from
-    if (!calm.matches) $('#page').animate(small.matches ? [{opacity: .3}, {opacity: 1}] : [{opacity: 0, transform: `translateY(${way * 26}px)`}, {opacity: 1, transform: 'none'}], {duration: small.matches ? 160 : 340, easing: 'cubic-bezier(.2, .8, .2, 1)'});
+    if (!calm.matches) $('#page').firstElementChild.animate(small.matches ? [{opacity: .3}, {opacity: 1}] : [{opacity: 0, transform: `translateY(${way * 26}px)`}, {opacity: 1, transform: 'none'}], {duration: small.matches ? 160 : 340, easing: 'cubic-bezier(.2, .8, .2, 1)'});
   }
   if (b === 'videos') $('#videos')?.scrollIntoView();
   if (page === 'test' && S.run) { const o = $('.orows'), c = $('.orow.cur'); if (o.scrollHeight > o.clientHeight) o.scrollTop = c.offsetTop - o.clientHeight / 2; }
@@ -428,7 +436,7 @@ function finish() { const t = S.run, e = t.ans.filter(x => x === null).length; a
 
 const ACT = {
   subject: e => { S.subject = e.dataset.s; save(); const p = location.hash.split('/')[1]; if (['topic', 'result', 'drill', 'test'].includes(p)) go('#/' + PARENT[p]); else render(true); },
-  theme: e => { S.theme = S.theme ? '' : 'light'; save(); paint(); e.innerHTML = themeName(); },
+  theme: e => { S.theme = S.theme ? '' : 'dark'; save(); paint(); e.innerHTML = themeName(); },
   videos: () => $('#videos').scrollIntoView({behavior: calm.matches || small.matches ? 'auto' : 'smooth'}),
   go: (e, ev) => { if (!ev.target.closest('a')) go(e.dataset.to); },
   one: e => practise([e.dataset.id], 5, location.hash || '#/home'), topic: e => practise(T_(e.dataset.id).skills, Math.max(10, T_(e.dataset.id).skills.length), '#/topic/' + e.dataset.id),
