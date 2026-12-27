@@ -16,7 +16,7 @@ body[data-theme=dark] .hue { --cs: color-mix(in srgb, var(--c) 30%, var(--page))
 * { box-sizing: border-box; }
 html { background: #1C1C1E; scrollbar-color: #5C5C62 transparent; scroll-padding-top: 52px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; } :root:has(body[data-theme=dark]) { color-scheme: dark; background: #0C0C0D; }
 nav, button, .btn, .step, .pick label { -webkit-user-select: none; user-select: none; } button, a, label { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-body { margin: 0; padding-left: 252px; background: var(--shell); color: var(--lead); font: 400 16px/1.5 var(--ui); min-height: 100vh; }
+body { margin: 0; padding: 0 env(safe-area-inset-right) 0 calc(252px + env(safe-area-inset-left)); background: var(--shell); color: var(--lead); font: 400 16px/1.5 var(--ui); min-height: 100vh; }
 main { display: block; max-width: 1140px; min-height: calc(100vh - 24px); margin: 12px auto; width: calc(100% - 24px); background: var(--page); border-radius: 18px; } main:focus { outline: 0; }
 body.app main { margin-top: 40px; min-height: calc(100vh - 52px); }
 b, strong { font-weight: 550; }
@@ -31,9 +31,9 @@ svg.ic { fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: ro
 
 /* side panel */
 .pane { background: var(--rail); box-shadow: 0 0 0 1px var(--railedge); }
-#rail { position: fixed; z-index: 5; inset: 12px auto 12px 12px; width: 228px; border-radius: 22px; }
+#rail { position: fixed; z-index: 5; inset: 12px auto 12px calc(12px + env(safe-area-inset-left)); width: 228px; border-radius: 22px; }
 #grip { position: fixed; z-index: 4; top: 0; left: 0; right: 0; height: 36px; -webkit-app-region: drag; } body:not(.app) #grip { display: none; }
-nav { position: fixed; z-index: 7; inset: 12px auto 12px 12px; width: 228px; padding: 18px 12px 12px; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: none; color: var(--onrail); -webkit-app-region: drag; } nav button, nav a { -webkit-app-region: no-drag; }
+nav { position: fixed; z-index: 7; inset: 12px auto 12px calc(12px + env(safe-area-inset-left)); width: 228px; padding: 18px 12px 12px; display: flex; flex-direction: column; overflow: hidden auto; scrollbar-width: none; color: var(--onrail); -webkit-app-region: drag; } nav button, nav a { -webkit-app-region: no-drag; }
 .logo { display: flex; align-items: center; gap: 11px; margin: 0 0 18px 8px; font-weight: 550; font-size: 17px; letter-spacing: -.01em; } .logo img { width: 32px; height: 32px; display: block; border-radius: 9px; }
 #navc { display: flex; flex-direction: column; flex: 1; }
 .lens { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; border-radius: 12px; } #lensNav { background: color-mix(in srgb, var(--c) 34%, transparent); transition: background-color .3s; } #lensSeg { border-radius: 9px; background: #6A6A70; box-shadow: 0 1px 3px rgb(0 0 0 / .3); }
@@ -171,4 +171,4 @@ dialog[open] { animation: rise .4s var(--spring); } dialog[open]::backdrop { ani
 @media (hover: none) { .stay .btn:focus-visible { outline: 0; } .opt:not(:disabled, .on):hover, .rev summary:hover { background: var(--group); } .rev .opt:not(:disabled):hover { background: var(--cell); } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; } }
 /* iPhone home screen app: the page scrolls under the clock, so the clock keeps a dark strip behind it */
-@media (display-mode: standalone) { html::before { content: ''; position: fixed; z-index: 8; inset: 0 0 auto; height: env(safe-area-inset-top); background: #1C1C1E; } body:not(.app) { padding-top: calc(8px + env(safe-area-inset-top)); } }
+@media (display-mode: standalone) { html { scroll-padding-top: calc(20px + env(safe-area-inset-top)); } html::before { content: ''; position: fixed; z-index: 8; inset: 0 0 auto; height: env(safe-area-inset-top); background: #1C1C1E; } body:not(.app) { padding-top: calc(8px + env(safe-area-inset-top)); } .ohead { top: env(safe-area-inset-top) !important; } }

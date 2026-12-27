@@ -182,7 +182,7 @@ const wrap = (cls, body) => `<div class="wrap ${cls || ''}">${body}</div>`;
 // ---- Today ----
 function nextExam(sub = S.subject) {
   const now = Date.now();
-  for (const e of EXAMS) { const at = Date.parse(sub === 'physics' && e.physics || e.math); if (at + (e.physics ? 0 : 864e5) > now) return {e, at, days: Math.max(0, Math.ceil((at - now) / 864e5))}; }
+  for (const e of EXAMS) { const at = Date.parse(sub === 'physics' && e.physics || e.math); if (at + (e.physics ? 0 : 864e5) > now) return {e, at, days: Math.max(0, Math.round((new Date(at).setHours(0, 0, 0, 0) - new Date(now).setHours(0, 0, 0, 0)) / 864e5))}; }
   return null;
 }
 const local = (t, time) => new Date(t).toLocaleString('en-GB', {day: 'numeric', month: 'long', ...(time ? {hour: '2-digit', minute: '2-digit'} : {})});
@@ -222,7 +222,7 @@ const startOf = (r, cls, body) => r.go ? `<a class="${cls}" href="${r.go}" aria-
 const hero = (k, when, title, text, action) => `<section class="hero hue k-${k}"><div><p class="when">${when}</p><h2>${title}</h2><p>${text}</p><p class="acts">${action}</p></div><span class="tile" aria-hidden="true">${glyph(k)}</span></section>`;
 function today() { // the next task as one big card, then all steps of the day
   const rows = plan(S.subject), at = rows.findIndex(r => !r.done), r = rows[at], other = S.subject === 'math' ? 'physics' : 'math', o = plan(other);
-  return `${r ? hero(r.k, `Step ${at + 1} of ${rows.length} today`, r.t, r.s + (r.n ? ` ${r.n} of 10 done.` : ''), startOf(r, 'btn', r.go ? 'Open' : r.n ? 'Continue' : 'Start')) : hero('home', `All ${rows.length} steps are done`, `${subj(S.subject)} is done for today`, `Come back tomorrow, or do some ${subj(other).toLowerCase()} now.`, `<button type="button" class="btn" data-act="subject" data-s="${other}">Go to ${subj(other).toLowerCase()}</button>`)}
+  return `${r ? hero(r.k, `Step ${at + 1} of ${rows.length} today`, r.t, r.s + (r.n ? ` ${r.n} of 10 done.` : ''), startOf(r, 'btn', r.go ? 'Open' : r.n ? 'Continue' : 'Start')) : hero('home', 'Today’s plan is finished', `${subj(S.subject)} is done for today`, `Come back tomorrow, or do some ${subj(other).toLowerCase()} now.`, `<button type="button" class="btn" data-act="subject" data-s="${other}">Go to ${subj(other).toLowerCase()}</button>`)}
   <ol class="plan" aria-label="Plan for today">${rows.map((r, i) => `<li class="hue k-${r.k}${r.done ? ' done' : i === at ? ' now' : ''}" style="--n: ${i}">${startOf(r, 'step', `<span class="node">${r.done ? `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${TICK}"/></svg>` : glyph(r.k)}</span><b>${r.k === 'topics' ? MAP[S.subject].at[r.go.split('/')[2]][3] : r.t}</b><small>${r.done ? 'Done' : r.n ? `${r.n} of 10` : r.w}</small>`)}</li>`).join('')}</ol><p class="note">${subj(other)} today: ${o.filter(r => r.done).length} of ${o.length} done.</p>`;
 }
 function pHome() {
@@ -452,7 +452,7 @@ const ACT = {
   openWrong: () => document.querySelectorAll('.rev[data-ok=false]').forEach(d => { d.open = true; }), closeAll: () => document.querySelectorAll('.rev').forEach(d => { d.open = false; }),
   weakTopics: e => practise(e.dataset.t.split(' ').flatMap(id => T_(id).skills), 15, location.hash),
   video: e => play(e.dataset.v), cover: () => { cover = !cover; render(); }, reveal: e => { e.nextElementSibling.hidden = false; e.remove(); },
-  redo: () => begin(draw(dueMiss().slice(0, 20)), '#/mistakes', true),
+  redo: () => { const d = dueMiss().slice(0, 20); if (d.length) begin(draw(d), '#/mistakes', true); else go('#/mistakes'); },
   copyout: async () => ask('Copy your progress', `<p>Copy this text, send it to your other device, and choose “Paste progress” there. It holds what you know, your mistakes and your last 3 tests.</p><textarea id="ptext" readonly aria-label="Your progress as text">${await pack()}</textarea>`, [['Copy', async b => { const t = $('#ptext'); t.select(); b.textContent = document.execCommand('copy') || await navigator.clipboard?.writeText(t.value).then(() => 1, () => 0) ? 'Copied' : 'Hold the text to copy it'; }, 1], ['Close', () => {}]]),
   pastein: () => ask('Paste your progress', '<p>Paste the whole text from your other device.</p><textarea id="ptext" aria-label="Progress text"></textarea>', [['Continue', () => takeIn($('#ptext').value)], ['Cancel', () => {}]])
 };
@@ -502,6 +502,7 @@ addEventListener('hashchange', () => { if (lastPage === 'test') save(); render(t
 addEventListener('beforeunload', save);
 // trains stop while another window is in front
 function trains() { const m = $('.map'); if (m) !APP || document.hasFocus() ? m.unpauseAnimations() : m.pauseAnimations(); }
+for (const e of ['focus', 'visibilitychange']) addEventListener(e, () => { if (!document.hidden && lastPage === 'home' && S.day && S.day !== day()) render(); }, true); // left open past midnight: today's plan is a new one
 addEventListener('focus', trains); addEventListener('blur', trains);
 render();
 small.addEventListener('change', () => { if (lastPage === 'home') render(); }); // turning the phone changes the map; other pages keep their video and question
